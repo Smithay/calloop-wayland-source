@@ -59,8 +59,9 @@ use std::eprintln as log_error;
 pub struct WaylandSource<D> {
     // In theory, we could use the same event queue inside `connection_source`
     // However, calloop's safety requirements mean that we cannot then give
-    // mutable access to the queue, which is incompatible with our current interface
-    // Additionally, `Connection` is cheaply cloneable, so it's not a huge burden
+    // mutable access to the queue, which is incompatible with our current
+    // interface Additionally, `Connection` is cheaply cloneable, so it's not a
+    // huge burden
     queue: EventQueue<D>,
     connection_source: Generic<Connection>,
     read_guard: Option<ReadEventsGuard>,
@@ -68,8 +69,8 @@ pub struct WaylandSource<D> {
     /// skipping the sleeping by returning a `Token`.
     /// We cannot produce this on the fly, so store it here instead
     fake_token: Option<Token>,
-    // Some calloop event handlers don't support error handling, so we have to store the error
-    // for a short time until we reach a method which allows it
+    // Some calloop event handlers don't support error handling, so we have to
+    // store the error for a short time until we reach a method which allows it
     stored_error: Result<(), calloop::Error>,
 }
 
@@ -143,11 +144,12 @@ impl<D> EventSource for WaylandSource<D> {
         std::mem::replace(&mut self.stored_error, Ok(()))?;
 
         // We know that the event will either be a fake event
-        // produced in `before_will_sleep`, or a "real" event from the underlying
-        // source (self.queue_events). Our behaviour in both cases is the same.
-        // In theory we might want to call the process_events handler on the underlying
-        // event source. However, we know that Generic's `process_events` call is a
-        // no-op, so we just handle the event ourselves.
+        // produced in `before_will_sleep`, or a "real" event from the
+        // underlying source (self.queue_events). Our behaviour in both cases is
+        // the same. In theory we might want to call the process_events handler
+        // on the underlying event source. However, we know that Generic's
+        // `process_events` call is a no-op, so we just handle the event
+        // ourselves.
 
         let queue = &mut self.queue;
         // Dispatch any pending events in the queue
@@ -189,19 +191,19 @@ impl<D> EventSource for WaylandSource<D> {
         match self.read_guard {
             Some(_) => Ok(None),
             // If getting the guard failed, that means that there are
-            // events in the queue, and so we need to handle the events instantly
-            // rather than waiting on an event in polling. We tell calloop this
-            // by returning Some here. Note that the readiness value is
-            // never used, so we just need some marker
+            // events in the queue, and so we need to handle the events
+            // instantly rather than waiting on an event in polling. We tell
+            // calloop this by returning Some here. Note that the readiness
+            // value is never used, so we just need some marker
             None => Ok(Some((Readiness::EMPTY, self.fake_token.unwrap()))),
         }
     }
 
     fn before_handle_events(&mut self, events: calloop::EventIterator<'_>) {
-        // It's important that the guard isn't held whilst process_events calls occur
-        // This can use arbitrary user-provided code, which may want to use the wayland
-        // socket For example, creating a Vulkan surface needs access to the
-        // connection
+        // It's important that the guard isn't held whilst process_events calls
+        // occur This can use arbitrary user-provided code, which may want to
+        // use the wayland socket For example, creating a Vulkan surface needs
+        // access to the connection
         let guard = self.read_guard.take();
         if events.count() > 0 {
             // Read events from the socket if any are available
@@ -219,7 +221,8 @@ impl<D> EventSource for WaylandSource<D> {
                     },
                     err => {
                         // before_handle_events doesn't allow returning errors
-                        // For now, cache it in self until process_events is called
+                        // For now, cache it in self until process_events is
+                        // called
                         self.stored_error = Err(wayland_to_calloop_error(err))
                     },
                 }

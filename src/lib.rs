@@ -109,6 +109,7 @@ impl<D> WaylandSource<D> {
     ///
     /// This adapter will pass the event loop's shared data as the `D` type for
     /// the event loop.
+    #[allow(clippy::result_large_err)]
     pub fn insert(self, handle: LoopHandle<D>) -> Result<RegistrationToken, InsertError<Self>>
     where
         D: 'static,
